@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { CalendarOff, Plus, Search, CheckCircle2, XCircle, Clock, ChevronDown, X, Loader2 } from "lucide-react";
+import { CalendarOff, Plus, Search, CheckCircle2, XCircle, Clock, ChevronDown, X, Loader2, FileText, Printer } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import api from "@/services/api";
 
@@ -25,6 +25,9 @@ export default function LeavePage() {
   const [adminRemarks, setAdminRemarks] = useState("");
   const [employees, setEmployees] = useState<{ id: number; first_name: string; last_name: string }[]>([]);
   const [form, setForm] = useState({ user_id: "", leave_type_id: "", start_date: "", end_date: "", reason: "" });
+  
+  // Letter state
+  const [viewLetterModal, setViewLetterModal] = useState<LeaveReq | null>(null);
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
@@ -87,16 +90,24 @@ export default function LeavePage() {
       {tab === "requests" && (loading ? <div className="flex justify-center py-16"><div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" /></div> : (
         <div className="space-y-3">{requests.map(r => (
           <div key={r.id} className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-100 dark:border-slate-700 hover:shadow-md transition-shadow">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2"><p className="font-semibold text-slate-700 dark:text-slate-200">{r.user?.first_name} {r.user?.last_name}</p>{statusBadge(r.status)}<span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-900/30 font-medium">{r.leaveType?.name}</span></div>
+                <div className="flex items-center gap-3 mb-2"><p className="font-semibold text-slate-700 dark:text-slate-200">{r.user?.first_name} {r.user?.last_name}</p>{statusBadge(r.status)}<span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-900/30 font-medium">{r.leaveType?.name}</span></div>
                 <p className="text-sm text-slate-500 mb-1">{r.reason}</p>
                 <p className="text-xs text-slate-400">{r.start_date} → {r.end_date} · {r.total_days} day(s) {r.approver ? `· Processed by ${r.approver.first_name} ${r.approver.last_name}` : ""}</p>
               </div>
-              {r.status === "Pending" && <div className="flex gap-1.5">
-                <button onClick={() => { setActionModal({ leave: r, action: "approve" }); setAdminRemarks(""); }} className="p-2 rounded-lg bg-green-50 hover:bg-green-100 dark:bg-green-900/20"><CheckCircle2 size={16} className="text-green-600" /></button>
-                <button onClick={() => { setActionModal({ leave: r, action: "reject" }); setAdminRemarks(""); }} className="p-2 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-900/20"><XCircle size={16} className="text-red-500" /></button>
-              </div>}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setViewLetterModal(r)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-250 dark:border-slate-650 text-slate-600 dark:text-slate-350 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                >
+                  <FileText size={13} /> View Letter
+                </button>
+                {r.status === "Pending" && <div className="flex gap-1.5">
+                  <button onClick={() => { setActionModal({ leave: r, action: "approve" }); setAdminRemarks(""); }} className="p-2 rounded-lg bg-green-50 hover:bg-green-100 dark:bg-green-900/20" title="Approve"><CheckCircle2 size={16} className="text-green-600" /></button>
+                  <button onClick={() => { setActionModal({ leave: r, action: "reject" }); setAdminRemarks(""); }} className="p-2 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-900/20" title="Reject"><XCircle size={16} className="text-red-500" /></button>
+                </div>}
+              </div>
             </div>
           </div>
         ))}</div>
@@ -158,6 +169,126 @@ export default function LeavePage() {
         <textarea value={adminRemarks} onChange={e => setAdminRemarks(e.target.value)} placeholder="Remarks (optional)" rows={2} className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm resize-none mb-4" />
         <div className="flex gap-3"><button onClick={() => setActionModal(null)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-600">Cancel</button><button onClick={handleAction} className={`flex-1 py-2.5 rounded-xl text-sm font-semibold text-white ${actionModal.action === "approve" ? "bg-green-600" : "bg-red-500"}`}>{actionModal.action === "approve" ? "Approve" : "Reject"}</button></div>
       </div></div>)}
+
+      {/* Leave Letter Modal */}
+      {viewLetterModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setViewLetterModal(null)}>
+          <div className="relative bg-white dark:bg-slate-800 rounded-2xl p-8 max-w-2xl w-full shadow-2xl border border-slate-150 dark:border-slate-750 animate-fade-in-up flex flex-col max-h-[90vh]" onClick={e => e.stopPropagation()}>
+            <button onClick={() => setViewLetterModal(null)} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
+              <X size={16} />
+            </button>
+            
+            <div className="flex justify-between items-center mb-6 pb-4 border-b border-slate-100 dark:border-slate-700">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <FileText className="text-blue-600" size={20} /> Generated Leave Letter
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">Official Document of Request</p>
+              </div>
+              <button
+                onClick={() => {
+                  const printContents = document.getElementById("printable-leave-letter")?.innerHTML;
+                  if (!printContents) return;
+                  const win = window.open("", "_blank");
+                  if (!win) return;
+                  win.document.write(`
+                    <html>
+                      <head>
+                        <title>Leave Application Letter</title>
+                        <style>
+                          body { font-family: 'Times New Roman', Times, serif; padding: 40px; color: #000; background: #fff; line-height: 1.5; font-size: 14px; }
+                          .letter-head { text-align: right; font-size: 11px; color: #555; margin-bottom: 30px; font-family: Arial, sans-serif; }
+                          .letter-date { margin-bottom: 20px; }
+                          .letter-address { margin-bottom: 25px; font-weight: bold; font-family: Arial, sans-serif; }
+                          .letter-salutation { margin-bottom: 20px; }
+                          .letter-body { text-align: justify; margin-bottom: 20px; text-indent: 40px; }
+                          .letter-signature { margin-top: 40px; }
+                          .letter-footer { margin-top: 50px; padding-top: 20px; border-top: 1px solid #eee; font-size: 11px; font-family: Arial, sans-serif; display: flex; justify-content: space-between; }
+                        </style>
+                      </head>
+                      <body>${printContents}</body>
+                    </html>
+                  `);
+                  win.document.close();
+                  setTimeout(() => win.print(), 500);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors mr-6"
+              >
+                <Printer size={13} /> Print Letter
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto pr-2 bg-slate-50 dark:bg-slate-900 rounded-xl p-6 border border-slate-100 dark:border-slate-800">
+              <div id="printable-leave-letter" className="bg-white text-slate-800 p-8 rounded-lg shadow-sm font-serif min-h-[500px] border border-slate-200/50">
+                <div className="letter-head text-right text-xs text-slate-500 mb-6 font-sans">
+                  <p className="font-bold text-slate-750">AdminCore System Document</p>
+                  <p>Ref: LEAVE-REQ-{viewLetterModal.id.toString().padStart(6, '0')}</p>
+                </div>
+
+                <div className="letter-date mb-6">
+                  {new Date(viewLetterModal.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                </div>
+
+                <div className="letter-address mb-6 leading-relaxed font-sans text-sm">
+                  <p className="font-bold text-slate-800">THE ADMINISTRATOR OFFICER</p>
+                  <p>Administrative Services & HR Division</p>
+                  <p>AdminCore Academy</p>
+                </div>
+
+                <p className="letter-salutation mb-4">Dear Sir / Madam,</p>
+
+                <div className="letter-body mb-6 text-justify leading-relaxed text-sm text-slate-750" style={{ textIndent: '40px' }}>
+                  I am writing to formally request a leave of absence for a total duration of <strong>{viewLetterModal.total_days} day(s)</strong>, 
+                  commencing on <strong>{new Date(viewLetterModal.start_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</strong> and 
+                  concluding on <strong>{new Date(viewLetterModal.end_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</strong>. 
+                  This request is filed under the category of <strong>{viewLetterModal.leaveType?.name || "General Leave"}</strong>.
+                </div>
+
+                <div className="letter-body mb-6 text-justify leading-relaxed text-sm text-slate-750" style={{ textIndent: '40px' }}>
+                  The purpose of this leave is: <em>"{viewLetterModal.reason}"</em>. I have made all necessary arrangements to ensure that my active duties, files, 
+                  and classroom responsibilities are covered or delegated appropriately during my absence, ensuring zero disruption to department operations.
+                </div>
+
+                <div className="letter-body mb-6 text-justify leading-relaxed text-sm text-slate-750" style={{ textIndent: '40px' }}>
+                  Thank you very much for your time, consideration, and understanding regarding this request.
+                </div>
+
+                <div className="letter-signature mt-8 pt-4">
+                  <p className="mb-1 font-serif">Sincerely yours,</p>
+                  <div className="h-8"></div>
+                  <p className="font-bold text-slate-800 uppercase font-sans text-sm">{viewLetterModal.user?.first_name} {viewLetterModal.user?.last_name}</p>
+                  <p className="text-xs text-slate-500 font-sans">{viewLetterModal.user?.department || "Faculty Member"} · ID: {viewLetterModal.user?.employee_id || "N/A"}</p>
+                </div>
+
+                <div className="letter-footer mt-10 pt-4 border-t border-slate-100 text-xs text-slate-400 font-sans flex justify-between items-center">
+                  <div>
+                    <span className="font-semibold text-slate-500">Letter Status:</span>{' '}
+                    <span className={`font-bold ${
+                      viewLetterModal.status === 'Approved' ? 'text-green-600' :
+                      viewLetterModal.status === 'Rejected' ? 'text-red-500' : 'text-amber-500'
+                    }`}>{viewLetterModal.status}</span>
+                  </div>
+                  {viewLetterModal.approver && (
+                    <div className="text-right">
+                      <p>Approved By: <span className="font-semibold">{viewLetterModal.approver.first_name} {viewLetterModal.approver.last_name}</span></p>
+                      {viewLetterModal.admin_remarks && <p>Remarks: "{viewLetterModal.admin_remarks}"</p>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={() => setViewLetterModal(null)}
+                className="px-6 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-650 text-slate-700 dark:text-slate-200 rounded-xl text-sm font-semibold transition-colors"
+              >
+                Close View
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

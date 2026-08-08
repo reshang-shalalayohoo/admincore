@@ -36,6 +36,9 @@ class AuthController extends Controller
             ]);
         }
 
+        // Update online status in database
+        $user->update(['is_online' => true]);
+
         // Create a Sanctum token
         $token = $user->createToken('auth-token')->plainTextToken;
 
@@ -174,7 +177,11 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        if ($user) {
+            $user->update(['is_online' => false]);
+            $user->currentAccessToken()->delete();
+        }
 
         return response()->json(['message' => 'Logged out successfully.']);
     }

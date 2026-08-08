@@ -1,16 +1,15 @@
 import * as XLSX from 'xlsx';
 
 export interface ExcelAttendanceRecord {
-  employee_id?: string;
-  first_name?: string;
-  last_name?: string;
+  person_id: string;
+  name?: string;
+  department?: string;
   date: string;
-  am_in?: string;
-  am_out?: string;
-  pm_in?: string;
-  pm_out?: string;
+  time: string;
   status?: string;
-  remarks?: string;
+  check_point?: string;
+  custom_name?: string;
+  data_source?: string;
 }
 
 export interface ParsedAttendanceData {
@@ -28,48 +27,32 @@ export interface ValidationError {
 
 // Expected Excel column headers (case insensitive)
 const EXPECTED_HEADERS = [
-  'employee_id',
-  'first_name', 
-  'last_name',
+  'person_id',
+  'name', 
+  'department',
   'date',
-  'am_in',
-  'am_out',
-  'pm_in', 
-  'pm_out',
+  'time',
   'status',
-  'remarks'
+  'check_point', 
+  'custom_name',
+  'data_source'
 ];
 
 // Alternative header names that map to our expected headers
 const HEADER_MAPPING: { [key: string]: string } = {
-  'employee id': 'employee_id',
-  'emp id': 'employee_id',
-  'id': 'employee_id',
-  'first name': 'first_name',
-  'fname': 'first_name',
-  'firstname': 'first_name',
-  'last name': 'last_name',
-  'lname': 'last_name',
-  'lastname': 'last_name',
-  'surname': 'last_name',
-  'name': 'last_name',
-  'morning in': 'am_in',
-  'am arrival': 'am_in',
-  'time in am': 'am_in',
-  'morning out': 'am_out',
-  'am departure': 'am_out',
-  'time out am': 'am_out',
-  'afternoon in': 'pm_in',
-  'pm arrival': 'pm_in',
-  'time in pm': 'pm_in',
-  'afternoon out': 'pm_out',
-  'pm departure': 'pm_out',
-  'time out pm': 'pm_out',
+  'person id': 'person_id',
+  'employee id': 'person_id',
+  'emp id': 'person_id',
+  'id': 'person_id',
+  'first name': 'name',
+  'last name': 'name',
+  'full name': 'name',
+  'dept': 'department',
   'attendance status': 'status',
-  'present': 'status',
-  'note': 'remarks',
-  'comment': 'remarks',
-  'notes': 'remarks'
+  'event': 'status',
+  'check point': 'check_point',
+  'custom name': 'custom_name',
+  'data source': 'data_source'
 };
 
 export const parseExcelFile = async (file: File): Promise<ParsedAttendanceData> => {
@@ -126,7 +109,7 @@ const parseAttendanceData = (jsonData: any[][]): ParsedAttendanceData => {
   const columnMapping = createColumnMapping(headerRow);
   
   if (Object.keys(columnMapping).length === 0) {
-    errors.push('No valid columns found. Please ensure your Excel file has columns like: Employee ID, Name, Date, AM In, AM Out, PM In, PM Out');
+    errors.push('No valid columns found. Please ensure your Excel file has columns like: Person ID, Date, Time');
     return { records, errors, totalRows: jsonData.length, validRows: 0 };
   }
   
@@ -177,8 +160,9 @@ const createColumnMapping = (headerRow: string[]): { [key: string]: number } => 
 
 const parseRow = (row: any[], columnMapping: { [key: string]: number }, rowNumber: number): ExcelAttendanceRecord | null => {
   const record: ExcelAttendanceRecord = {
+    person_id: '',
     date: '',
-    status: 'Present'
+    time: '',
   };
   
   // Extract data based on column mapping
@@ -190,23 +174,21 @@ const parseRow = (row: any[], columnMapping: { [key: string]: number }, rowNumbe
   });
   
   // Validate required fields
+  if (!record.person_id) {
+    throw new Error('Person ID is required');
+  }
   if (!record.date) {
     throw new Error('Date is required');
+  }
+  if (!record.time) {
+    throw new Error('Time is required');
   }
   
   // Parse and validate date
   record.date = parseDate(record.date);
   
   // Validate and format time fields
-  if (record.am_in) record.am_in = parseTime(record.am_in);
-  if (record.am_out) record.am_out = parseTime(record.am_out);
-  if (record.pm_in) record.pm_in = parseTime(record.pm_in);
-  if (record.pm_out) record.pm_out = parseTime(record.pm_out);
-  
-  // Validate status
-  if (record.status) {
-    record.status = validateStatus(record.status);
-  }
+  record.time = parseTime(record.time);
   
   return record;
 };
@@ -233,6 +215,15 @@ const parseTime = (timeValue: string): string => {
   
   // Remove any extra spaces
   timeValue = timeValue.trim();
+  
+  // Try mapping decimal times from Excel (e.g., 0.3125 = 07:30 AM)
+  const excelTime = parseFloat(timeValue);
+  if (!isNaN(excelTime) && excelTime > 0 && excelTime < 1) {
+    const totalSeconds = Math.round(excelTime * 86400);
+    const hour = Math.floor(totalSeconds / 3600);
+    const minute = Math.floor((totalSeconds % 3600) / 60);
+    return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+  }
   
   // Handle time formats like "8:00 AM", "08:00", "8:00", "800", etc.
   let normalizedTime = timeValue.toLowerCase();
@@ -280,26 +271,6 @@ const parseTime = (timeValue: string): string => {
   return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
 };
 
-const validateStatus = (status: string): string => {
-  const validStatuses = ['Present', 'Absent', 'Late', 'Half-day', 'On Leave', 'Holiday'];
-  const normalizedStatus = status.trim();
-  
-  // Check direct match
-  const match = validStatuses.find(s => s.toLowerCase() === normalizedStatus.toLowerCase());
-  if (match) return match;
-  
-  // Check partial matches
-  if (normalizedStatus.toLowerCase().includes('present')) return 'Present';
-  if (normalizedStatus.toLowerCase().includes('absent')) return 'Absent';
-  if (normalizedStatus.toLowerCase().includes('late')) return 'Late';
-  if (normalizedStatus.toLowerCase().includes('half')) return 'Half-day';
-  if (normalizedStatus.toLowerCase().includes('leave')) return 'On Leave';
-  if (normalizedStatus.toLowerCase().includes('holiday')) return 'Holiday';
-  
-  // Default to Present if unclear
-  return 'Present';
-};
-
 export const validateFileType = (file: File): boolean => {
   const allowedTypes = [
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
@@ -320,16 +291,17 @@ export const validateFileSize = (file: File, maxSizeMB: number = 10): boolean =>
 // Generate a sample Excel template for download
 export const generateSampleTemplate = (): void => {
   const sampleData = [
-    ['Employee ID', 'First Name', 'Last Name', 'Date', 'AM In', 'AM Out', 'PM In', 'PM Out', 'Status', 'Remarks'],
-    ['EMP001', 'Juan', 'Dela Cruz', '2026-08-01', '8:00 AM', '12:00 PM', '1:00 PM', '5:00 PM', 'Present', ''],
-    ['EMP002', 'Maria', 'Santos', '2026-08-01', '8:15 AM', '12:00 PM', '1:00 PM', '5:00 PM', 'Late', 'Late arrival'],
-    ['EMP003', 'Jose', 'Garcia', '2026-08-01', '', '', '', '', 'Absent', 'Sick leave'],
-    ['EMP001', 'Juan', 'Dela Cruz', '2026-08-02', '8:00 AM', '12:00 PM', '1:00 PM', '4:30 PM', 'Present', 'Left early']
+    ['Person ID', 'Name', 'Department', 'Date', 'Time', 'Attendance Status', 'Attendance Check Point', 'Custom Name', 'Data Source'],
+    ['1001', 'Rosa Aquino', 'Teaching', '2026-08-08', '07:30 AM', 'Check-in', 'Gate 1', 'Main Scanner', 'Biometrics'],
+    ['1001', 'Rosa Aquino', 'Teaching', '2026-08-08', '12:00 PM', 'Break-out', 'Gate 1', 'Main Scanner', 'Biometrics'],
+    ['1001', 'Rosa Aquino', 'Teaching', '2026-08-08', '01:00 PM', 'Break-in', 'Gate 1', 'Main Scanner', 'Biometrics'],
+    ['1001', 'Rosa Aquino', 'Teaching', '2026-08-08', '05:00 PM', 'Check-out', 'Gate 1', 'Main Scanner', 'Biometrics'],
+    ['1002', 'Maria Santos', 'Admin', '2026-08-08', '08:15 AM', 'Check-in', 'Gate 2', 'Office Scanner', 'Biometrics'],
   ];
   
   const ws = XLSX.utils.aoa_to_sheet(sampleData);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Attendance Template');
+  XLSX.utils.book_append_sheet(wb, ws, 'Attendance Raw Logs Template');
   
   // Auto-size columns
   const colWidths = sampleData[0].map((_, i) => ({
@@ -337,5 +309,5 @@ export const generateSampleTemplate = (): void => {
   }));
   ws['!cols'] = colWidths;
   
-  XLSX.writeFile(wb, 'attendance_template.xlsx');
+  XLSX.writeFile(wb, 'attendance_raw_logs_template.xlsx');
 };

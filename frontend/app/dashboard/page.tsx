@@ -118,14 +118,14 @@ export default function DashboardPage() {
   }
 
   const statCards = [
-    { label: "Total Teachers",     value: data.stats.total_employees,         icon: Users,         color: "bg-blue-500",   light: "bg-blue-50 dark:bg-blue-900/20",   text: "text-blue-600",   trend: "up"   },
-    { label: "Present Today",      value: data.stats.present_today,           icon: CalendarDays,  color: "bg-green-500",  light: "bg-green-50 dark:bg-green-900/20", text: "text-green-600",  trend: "up"   },
-    { label: "Absent Today",       value: data.stats.absent_today,            icon: CalendarOff,   color: "bg-red-500",    light: "bg-red-50 dark:bg-red-900/20",     text: "text-red-600",    trend: "down" },
-    { label: "Late Today",         value: data.stats.late_today,              icon: AlertTriangle, color: "bg-amber-500",  light: "bg-amber-50 dark:bg-amber-900/20", text: "text-amber-600",  trend: "down" },
-    { label: "Total DTR Records",  value: data.stats.total_attendance_records,icon: ClipboardList, color: "bg-purple-500", light: "bg-purple-50 dark:bg-purple-900/20",text: "text-purple-600", trend: "up"   },
-    { label: "Pending Leaves",     value: data.stats.pending_leaves,          icon: FileUp,        color: "bg-orange-500", light: "bg-orange-50 dark:bg-orange-900/20",text: "text-orange-600", trend: "down" },
-    { label: "Pending Accounts",   value: data.stats.pending_accounts,        icon: Users,         color: "bg-violet-500", light: "bg-violet-50 dark:bg-violet-900/20",text: "text-violet-600", trend: "down" },
-    { label: "Recent Uploads",     value: data.stats.recent_uploads,           icon: FolderOpen,    color: "bg-cyan-500",   light: "bg-cyan-50 dark:bg-cyan-900/20",   text: "text-cyan-600",   trend: "up"   },
+    { label: "Total Teachers",     value: data.stats.total_employees,         icon: Users,         color: "bg-blue-500",   light: "bg-blue-50 dark:bg-blue-900/20",   text: "text-blue-600",   trend: "up",   href: "/employees"   },
+    { label: "Present Today",      value: data.stats.present_today,           icon: CalendarDays,  color: "bg-green-500",  light: "bg-green-50 dark:bg-green-900/20", text: "text-green-600",  trend: "up",   href: "/attendance"  },
+    { label: "Absent Today",       value: data.stats.absent_today,            icon: CalendarOff,   color: "bg-red-500",    light: "bg-red-50 dark:bg-red-900/20",     text: "text-red-600",    trend: "down", href: "/attendance"  },
+    { label: "Late Today",         value: data.stats.late_today,              icon: AlertTriangle, color: "bg-amber-500",  light: "bg-amber-50 dark:bg-amber-900/20", text: "text-amber-600",  trend: "down", href: "/attendance"  },
+    { label: "Total DTR Records",  value: data.stats.total_attendance_records,icon: ClipboardList, color: "bg-purple-500", light: "bg-purple-50 dark:bg-purple-900/20",text: "text-purple-600", trend: "up",   href: "/attendance"  },
+    { label: "Pending Leaves",     value: data.stats.pending_leaves,          icon: FileUp,        color: "bg-orange-500", light: "bg-orange-50 dark:bg-orange-900/20",text: "text-orange-600", trend: "down", href: "/leave"       },
+    { label: "Pending Accounts",   value: data.stats.pending_accounts,        icon: Users,         color: "bg-violet-500", light: "bg-violet-50 dark:bg-violet-900/20",text: "text-violet-600", trend: "down", href: "/accounts"    },
+    { label: "Recent Uploads",     value: data.stats.recent_uploads,           icon: FolderOpen,    color: "bg-cyan-500",   light: "bg-cyan-50 dark:bg-cyan-900/20",   text: "text-cyan-600",   trend: "up",   href: "/documents"   },
   ];
 
   // Use real doc allocation from API
@@ -163,8 +163,8 @@ export default function DashboardPage() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4">
-        {statCards.map(({ label, value, icon: Icon, color, light, trend }) => (
-          <div key={label} className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-100 dark:border-slate-700 hover:shadow-md transition-shadow">
+        {statCards.map(({ label, value, icon: Icon, color, light, trend, href }) => (
+          <Link key={label} href={href} className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-100 dark:border-slate-700 hover:border-blue-500/50 dark:hover:border-blue-500/50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer block">
             <div className="flex items-start justify-between mb-4">
               <div className={`w-11 h-11 ${light} rounded-xl flex items-center justify-center`}>
                 <div className={`w-6 h-6 ${color} rounded-lg flex items-center justify-center`}>
@@ -177,7 +177,7 @@ export default function DashboardPage() {
             </div>
             <div className="text-3xl font-bold text-slate-800 dark:text-white mb-1">{value}</div>
             <span className="text-sm text-slate-400">{label}</span>
-          </div>
+          </Link>
         ))}
       </div>
 

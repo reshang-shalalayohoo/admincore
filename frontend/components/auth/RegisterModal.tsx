@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { X, Loader2, UserPlus, CheckCircle2, Upload, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
+import { X, Loader2, UserPlus, CheckCircle2, Upload, ChevronLeft, ChevronRight, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useUIStore } from "@/store/ui.store";
 import { authService } from "@/services/auth.service";
 
@@ -17,6 +17,8 @@ export default function RegisterModal() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
 
   const [form, setForm] = useState<FormData>({
@@ -24,8 +26,7 @@ export default function RegisterModal() {
     gender: "", date_of_birth: "", civil_status: "", nationality: "",
     address: "", contact_number: "", personal_email: "",
     teacher_id: "", department: "", position: "",
-    employment_status: "", date_hired: "", salary_grade: "",
-    monthly_salary: "", advisory_class: "", subject_specialization: "",
+    employment_status: "", date_hired: "", advisory_class: "", subject_specialization: "",
     prc_license: "", prc_expiration: "", experience_years: "",
     highest_education: "", school_graduated: "", major: "", certifications: "",
     username: "", email: "", password: "", password_confirmation: "",
@@ -177,8 +178,6 @@ export default function RegisterModal() {
               <option value="Part-time" className="bg-slate-900">Part-time</option>
             </select></div>
           <div><label className={labelClass}>Date Hired</label><input type="date" className={inputClass("date_hired")} value={form.date_hired as string} onChange={e => updateField("date_hired", e.target.value)} /></div>
-          <div><label className={labelClass}>Salary Grade</label><input className={inputClass("salary_grade")} value={form.salary_grade as string} onChange={e => updateField("salary_grade", e.target.value)} placeholder="SG-11" /></div>
-          <div><label className={labelClass}>Monthly Salary</label><input type="number" className={inputClass("monthly_salary")} value={form.monthly_salary as string} onChange={e => updateField("monthly_salary", e.target.value)} placeholder="25000" /></div>
           <div><label className={labelClass}>Advisory Class</label><input className={inputClass("advisory_class")} value={form.advisory_class as string} onChange={e => updateField("advisory_class", e.target.value)} placeholder="Grade 10 - Einstein" /></div>
           <div className="col-span-2"><label className={labelClass}>Subject Specialization</label><input className={inputClass("subject_specialization")} value={form.subject_specialization as string} onChange={e => updateField("subject_specialization", e.target.value)} placeholder="Mathematics, Science" /></div>
         </div>
@@ -204,8 +203,26 @@ export default function RegisterModal() {
         <div className="grid grid-cols-2 gap-x-5 gap-y-4">
           <div><label className={labelClass}>Username *</label><input className={inputClass("username")} value={form.username as string} onChange={e => updateField("username", e.target.value)} placeholder="janedoe" />{errorText("username")}</div>
           <div><label className={labelClass}>Official Email *</label><input type="email" className={inputClass("email")} value={form.email as string} onChange={e => updateField("email", e.target.value)} placeholder="jane@school.edu" />{errorText("email")}</div>
-          <div><label className={labelClass}>Password *</label><input type="password" className={inputClass("password")} value={form.password as string} onChange={e => updateField("password", e.target.value)} placeholder="Min 8 characters" />{errorText("password")}</div>
-          <div><label className={labelClass}>Confirm Password *</label><input type="password" className={inputClass("password_confirmation")} value={form.password_confirmation as string} onChange={e => updateField("password_confirmation", e.target.value)} placeholder="Re-enter password" />{errorText("password_confirmation")}</div>
+          <div>
+            <label className={labelClass}>Password *</label>
+            <div className="relative">
+              <input type={showPassword ? "text" : "password"} className={inputClass("password")} value={form.password as string} onChange={e => updateField("password", e.target.value)} placeholder="Min 8 characters" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            {errorText("password")}
+          </div>
+          <div>
+            <label className={labelClass}>Confirm Password *</label>
+            <div className="relative">
+              <input type={showConfirmPassword ? "text" : "password"} className={inputClass("password_confirmation")} value={form.password_confirmation as string} onChange={e => updateField("password_confirmation", e.target.value)} placeholder="Re-enter password" />
+              <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            {errorText("password_confirmation")}
+          </div>
         </div>
       );
       case 4: return (

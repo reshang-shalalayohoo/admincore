@@ -19,6 +19,7 @@ export default function RegisterPage() {
     name: "", email: "", password: "", confirm: "", role: "officer",
   });
   const [showPw, setShowPw]   = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState("");
 
@@ -159,19 +160,24 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Confirm Password</label>
-              <input
-                id="register-confirm"
-                type={showPw ? "text" : "password"}
-                required
-                value={form.confirm}
-                onChange={e => setForm({ ...form, confirm: e.target.value })}
-                placeholder="Repeat your password"
-                className={`w-full px-4 py-3 rounded-xl border text-sm placeholder-slate-400 focus:border-blue-400 transition-all bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-white ${
-                  form.confirm && form.password !== form.confirm
-                    ? "border-red-400"
-                    : "border-slate-200 dark:border-slate-600"
-                }`}
-              />
+              <div className="relative">
+                <input
+                  id="register-confirm"
+                  type={showConfirmPw ? "text" : "password"}
+                  required
+                  value={form.confirm}
+                  onChange={e => setForm({ ...form, confirm: e.target.value })}
+                  placeholder="Repeat your password"
+                  className={`w-full px-4 py-3 pr-12 rounded-xl border text-sm placeholder-slate-400 focus:border-blue-400 transition-all bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-white ${
+                    form.confirm && form.password !== form.confirm
+                      ? "border-red-400"
+                      : "border-slate-200 dark:border-slate-600"
+                  }`}
+                />
+                <button type="button" onClick={() => setShowConfirmPw(!showConfirmPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  {showConfirmPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button

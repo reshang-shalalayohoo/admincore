@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
-    'username', 'email', 'password', 'role', 'account_status', 'profile_photo',
+    'username', 'email', 'password', 'role', 'account_status', 'profile_photo', 'is_online',
     'first_name', 'middle_name', 'last_name', 'suffix', 'gender', 'date_of_birth',
     'civil_status', 'nationality', 'address', 'contact_number', 'personal_email',
     'employee_id', 'teacher_id', 'department', 'position', 'employment_status',

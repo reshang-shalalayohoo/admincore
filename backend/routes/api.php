@@ -50,6 +50,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/attendance/summary', [AttendanceController::class, 'summary']);
     Route::post('/attendance/validate', [AttendanceController::class, 'validateRecord']);
     Route::post('/attendance/bulk', [AttendanceController::class, 'bulkStore']);
+    Route::post('/attendance/upload-raw', [\App\Http\Controllers\Api\UploadAttendanceController::class, 'upload']);
     // Parameterized routes last
     Route::get('/attendance', [AttendanceController::class, 'index']);
     Route::post('/attendance', [AttendanceController::class, 'store']);
