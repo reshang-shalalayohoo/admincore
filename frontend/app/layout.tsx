@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import Script from "next/script";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -61,7 +62,7 @@ export default function RootLayout({
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <meta name="theme-color" content="#1E40AF" />
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <Script id="theme-loader" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className={`${inter.className} antialiased min-h-screen bg-[var(--background)] text-[var(--foreground)]`}>
         <ThemeProvider>
